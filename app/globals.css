@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+body { @apply bg-[#080b16] text-slate-200 antialiased; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-white/10 bg-white/[0.03] p-5; }
+  .input { @apply w-full min-w-0 rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-base outline-none transition focus:border-blue-500; }
+  .btn { @apply rounded-xl bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40; }
+  .ghost { @apply rounded-lg border border-white/10 px-3 py-1.5 text-sm transition hover:bg-white/10; }
+
+  .md { @apply space-y-3 break-words leading-relaxed; }
+  .md h1, .md h2, .md h3 { @apply font-semibold text-white; }
+  .md h1 { @apply text-xl; }
+  .md h2 { @apply text-lg; }
+  .md ul { @apply list-disc pl-5; }
+  .md ol { @apply list-decimal pl-5; }
+  .md a { @apply text-blue-400 underline; }
+  .md blockquote { @apply border-l-2 border-violet-500 pl-3 text-slate-400; }
+  .md table { @apply block overflow-x-auto text-sm; }
+  .md th, .md td { @apply border border-white/10 px-2 py-1; }
+  .md :not(pre) > code { @apply rounded bg-white/10 px-1 text-sm; }
+  .md pre { @apply overflow-x-auto rounded-b-xl text-sm; }
+}
