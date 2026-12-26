@@ -16,7 +16,9 @@ export async function POST(req: Request) {
     const { provider, baseUrl, model, userName } = r.body;
     const messages: Message[] = r.body.messages;
     if (typeof model !== "string" || !Array.isArray(messages) || !messages.length
-      || !messages.every((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string"))
+      || !messages.every((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string"
+        && (m.attachments === undefined || (Array.isArray(m.attachments) && m.attachments.every((a) =>
+          typeof a?.name === "string" && typeof a.data === "string" && /^(image|audio|video)\/[\w.+-]+$/.test(a.mime))))))
       throw new ApiError("input", "Pesan tidak valid.");
 
     const adapter = await getAdapter(provider, baseUrl);

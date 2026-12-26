@@ -21,7 +21,13 @@ export function openAICompatible(id: string, name: string, baseUrl: string, extr
     },
     body: ({ model, messages, system, stream, maxTokens }) => ({
       model, stream,
-      messages: system ? [{ role: "system", content: system }, ...messages] : messages,
+      messages: [...(system ? [{ role: "system", content: system }] : []), ...messages.map(({ role, content, attachments }) => ({
+        role,
+        content: !attachments?.length ? content : [{ type: "text", text: content }, ...attachments.map((a) => {
+          if (!a.mime.startsWith("image/")) throw new ApiError("input", `${a.name}: audio/video hanya bisa dikirim ke Gemini.`);
+          return { type: "image_url", image_url: { url: `data:${a.mime};base64,${a.data}` } };
+        })],
+      }))],
       ...(maxTokens && { [id === "openai" ? "max_completion_tokens" : "max_tokens"]: maxTokens }),
     }),
     delta: (j) => { fail(j); return text(j?.choices?.[0]?.delta?.content); },

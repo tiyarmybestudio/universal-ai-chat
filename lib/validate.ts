@@ -39,13 +39,11 @@ export async function validate(input: ValidateInput, emit: (e: ValidateEvent) =>
         // Custom endpoints may not implement /models; a manual model ID is then verified by the test.
         if (id === "custom" && err.code === "model" && input.manualModel) { adapter = a; listed = []; break; }
         if (err.code === "invalid_key") { rejected.push(a.name); lastError = err; continue; }
-        if (ids.length === 1) { ok(`${a.name} (belum terkonfirmasi)`); start("auth"); }
         throw err;
       }
     }
     if (!adapter || !listed) {
       if (ids.length > 1) throw new ApiError("invalid_key", `Key ditolak oleh: ${rejected.join(", ")}.`);
-      ok(`${rejected[0]} (dipilih, key ditolak)`); start("auth");
       throw lastError!;
     }
     ok(adapter.name);

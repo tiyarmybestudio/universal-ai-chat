@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { api, storage, type Session } from "../lib/client";
+import { api, clock, deviceId, hashKey, storage, type Session } from "../lib/client";
+import { keyWindow } from "../lib/limits";
 import { PROVIDERS } from "../lib/providers/names";
 import { sseData } from "../lib/sse";
 import type { ProviderResult, StepId, ValidateEvent } from "../lib/types";
 import Footer from "./Footer";
+import Guide from "./Guide";
 
 const STEPS: [StepId, string][] = [
   ["provider", "Provider terdeteksi"], ["auth", "API Key valid"], ["endpoint", "Endpoint ditemukan"],
@@ -27,6 +29,17 @@ export default function Setup({ onStart }: { onStart: (s: Session) => void }) {
   const [name, setName] = useState("");
   const [saved, setSaved] = useState("");
   const run = useRef<AbortController | null>(null);
+  const [users, setUsers] = useState<number | null>(null);
+  const counted = useRef(false);
+
+  useEffect(() => { fetch("/api/users").then((r) => r.json()).then((j) => setUsers(j.count)).catch(() => {}); }, []);
+  // Count a device once its name is saved and its key passed validation.
+  useEffect(() => {
+    if (!result || !saved || counted.current) return;
+    counted.current = true;
+    fetch("/api/users", { method: "POST", body: JSON.stringify({ id: deviceId() }) })
+      .then((r) => r.json()).then((j) => setUsers(j.count)).catch(() => {});
+  }, [result, saved]);
 
   useEffect(() => { setName(storage.get("uaic:name", "")); }, []);
 
@@ -66,8 +79,13 @@ export default function Setup({ onStart }: { onStart: (s: Session) => void }) {
     setBusy(true); setError("");
     setSteps((s) => ({ ...s, test: { status: "checking" } }));
     try {
+      const id = await hashKey(key.trim());
+      const windows = storage.get<Record<string, number>>("uaic:keys", {});
+      const usage = keyWindow(windows[id], Date.now());
+      if (!usage.allowed) throw new Error(`Waktu pemakaian key ini habis. Bisa dipakai lagi ${clock(usage.retryAt)}.`);
       await api("/api/test", key.trim(), { provider: result.provider, baseUrl: result.baseUrl, model: result.model }, ctl.signal);
-      onStart({ ...result, key: key.trim(), userName: saved });
+      storage.set("uaic:keys", { ...windows, [id]: usage.start });
+      onStart({ ...result, key: key.trim(), userName: saved, endsAt: usage.endsAt });
     } catch (e) {
       if (ctl.signal.aborted) return;
       setSteps((s) => ({ ...s, test: { status: "fail", detail: (e as Error).message } }));
@@ -78,7 +96,7 @@ export default function Setup({ onStart }: { onStart: (s: Session) => void }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-4xl flex-col px-4">
       <header className="py-8 text-center">
-        <h1 className="bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-3xl font-bold text-transparent">Universal AI Chat</h1>
+        <h1 className="bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-3xl font-bold text-transparent">Tes API Key AI Chat</h1>
         <p className="mt-2 text-sm text-slate-400">Pakai API key Anda sendiri.</p>
       </header>
 
@@ -156,6 +174,13 @@ export default function Setup({ onStart }: { onStart: (s: Session) => void }) {
       <button className="btn mt-4 w-full bg-gradient-to-r from-blue-600 to-violet-600" disabled={!result || !saved || busy} onClick={start}>
         {result && saved && <span className="mr-2 text-green-300">✓</span>}TES API KEY & MULAI CHAT
       </button>
+
+      {users !== null && <p className="mt-4 text-center text-sm text-slate-400">👥 <b className="text-slate-200">{users.toLocaleString("id-ID")}</b> pengguna sudah memakai website ini</p>}
+
+      <details className="card mt-4">
+        <summary className="cursor-pointer font-medium">Pemula? Cara dapat API key gratis</summary>
+        <div className="mt-3"><Guide /></div>
+      </details>
 
       <details className="mt-4 text-xs leading-relaxed text-slate-500">
         <summary className="cursor-pointer">Keamanan API key</summary>

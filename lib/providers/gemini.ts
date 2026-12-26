@@ -16,7 +16,7 @@ export const gemini: Adapter = {
     .filter((m: any) => m.supportedGenerationMethods?.includes("generateContent") && !/image|tts|audio|embed|robotics|computer-use/i.test(m.name))
     .map((m: any) => ({ id: m.name.replace(/^models\//, ""), name: m.displayName ?? m.name })),
   body: ({ messages, system, maxTokens }) => ({
-    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }, ...(m.attachments ?? []).map((a) => ({ inlineData: { mimeType: a.mime, data: a.data } }))] })),
     ...(system && { systemInstruction: { parts: [{ text: system }] } }),
     ...(maxTokens && { generationConfig: { maxOutputTokens: maxTokens } }),
   }),

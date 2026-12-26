@@ -1,5 +1,6 @@
 export type Model = { id: string; name: string; status: "terverifikasi" | "terdaftar" };
-export type Message = { role: "user" | "assistant"; content: string };
+export type Binary = { name: string; mime: string; data: string /* base64 */ };
+export type Message = { role: "user" | "assistant"; content: string; attachments?: Binary[] };
 export type StepId = "provider" | "auth" | "endpoint" | "models" | "test";
 export type ProviderResult = {
   provider: string; providerName: string; baseUrl: string;
